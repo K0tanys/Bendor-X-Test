@@ -104,7 +104,7 @@ jobs:
   .bottom-nav > button { min-width: 0 !important; }
 }
 """
-          css.write_text(css.read_text() + "\\n" + nav_fix)
+          css.write_text(css.read_text() + chr(10) + nav_fix)
           PY
           sed -i "s|base: '/BendorX/'|base: './'|" vite.config.js
       - run: npm ci --no-audit --no-fund
