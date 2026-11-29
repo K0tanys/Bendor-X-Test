@@ -1,0 +1,57 @@
+name: Publish Bendor-X browser preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/App.jsx"
+      - ".github/workflows/publish-preview.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Enable read-only browser preview
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("src/App.jsx")
+          s = p.read_text()
+          s = s.replace("const tg = window.Telegram?.WebApp;", "const tg = window.Telegram?.WebApp;\\nconst PREVIEW_MODE = true;")
+          s = s.replace("        (async () => {\\n          if (!initData) {", "        (async () => {\\n          if (PREVIEW_MODE) {\\n            setSubscription({ subscribed: true });\\n            setMe(null);\\n            await loadPublic();\\n            return;\\n          }\\n          if (!initData) {")
+          s = s.replace('      <main className="main-content">', '      {PREVIEW_MODE && <div style={{padding:"8px 14px",textAlign:"center",fontSize:11,fontWeight:800,color:"#b8a6ff",background:"rgba(126,95,230,.12)"}}>ТЕСТОВЫЙ ПРОСМОТР · ДЕЙСТВИЯ С АККАУНТОМ ОТКЛЮЧЕНЫ</div>}\\n      <main className="main-content">')
+          p.write_text(s)
+          PY
+          sed -i "s|base: '/BendorX/'|base: './'|" vite.config.js
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Include public Supabase config
+        run: cp public/config.js dist/config.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
