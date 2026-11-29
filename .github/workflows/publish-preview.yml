@@ -32,9 +32,10 @@ jobs:
           from pathlib import Path
           p = Path("src/App.jsx")
           s = p.read_text()
-          s = s.replace("const tg = window.Telegram?.WebApp;", "const tg = window.Telegram?.WebApp;\\nconst PREVIEW_MODE = true;")
-          s = s.replace("        (async () => {\\n          if (!initData) {", "        (async () => {\\n          if (PREVIEW_MODE) {\\n            setSubscription({ subscribed: true });\\n            setMe(null);\\n            await loadPublic();\\n            return;\\n          }\\n          if (!initData) {")
-          s = s.replace('      <main className="main-content">', '      {PREVIEW_MODE && <div style={{padding:"8px 14px",textAlign:"center",fontSize:11,fontWeight:800,color:"#b8a6ff",background:"rgba(126,95,230,.12)"}}>ТЕСТОВЫЙ ПРОСМОТР · ДЕЙСТВИЯ С АККАУНТОМ ОТКЛЮЧЕНЫ</div>}\\n      <main className="main-content">')
+          nl = chr(10)
+          s = s.replace("const tg = window.Telegram?.WebApp;", "const tg = window.Telegram?.WebApp;" + nl + "const PREVIEW_MODE = true;")
+          s = s.replace("        (async () => {" + nl + "          if (!initData) {", "        (async () => {" + nl + "          if (PREVIEW_MODE) {" + nl + "            setSubscription({ subscribed: true });" + nl + "            setMe(null);" + nl + "            await loadPublic();" + nl + "            return;" + nl + "          }" + nl + "          if (!initData) {")
+          s = s.replace('      <main className="main-content">', '      {PREVIEW_MODE && <div style={{padding:"8px 14px",textAlign:"center",fontSize:11,fontWeight:800,color:"#b8a6ff",background:"rgba(126,95,230,.12)"}}>ТЕСТОВЫЙ ПРОСМОТР · ДЕЙСТВИЯ С АККАУНТОМ ОТКЛЮЧЕНЫ</div>}' + nl + '      <main className="main-content">')
           p.write_text(s)
           PY
           sed -i "s|base: '/BendorX/'|base: './'|" vite.config.js
