@@ -1,0 +1,73 @@
+name: Unpack Bendor-X project
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/unpack-project.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract project without deployment workflow
+        run: |
+          set -euo pipefail
+          unzip -t BendorX-font-refresh.zip
+          mkdir -p /tmp/bendorx-source
+          unzip -q BendorX-font-refresh.zip -d /tmp/bendorx-source
+          rsync -a --exclude='.github/workflows/pages.yml' /tmp/bendorx-source/BendorX-main/ ./
+          rm -f .github/workflows/pages.yml
+          cat > README.md <<'EOF'
+          # Bendor-X
+
+          Каталог Telegram-сообществ в формате Telegram Mini App.
+
+          ## Стек
+          - React 18 + Vite 6
+          - Supabase (база данных и серверные функции)
+          - Telegram Web App SDK
+
+          ## Локальный запуск
+          ```bash
+          npm install
+          npm run dev
+          ```
+
+          Production-сборка:
+          ```bash
+          npm run build
+          ```
+
+          Перед запуском проверьте публичные параметры Supabase в `public/config.js`.
+          Секретные ключи и service-role ключи нельзя помещать в клиентскую конфигурацию.
+
+          Репозиторий не настроен на автоматическую публикацию. Сборка выполняется только для проверки проекта.
+          EOF
+
+      - name: Install dependencies and verify production build
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Remove temporary files and commit extracted project
+        run: |
+          set -euo pipefail
+          rm -f BendorX-font-refresh.zip CHATGPT-WRITE-TEST.txt
+          rm -f .github/workflows/unpack-project.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract and prepare Bendor-X application"
+          git push
